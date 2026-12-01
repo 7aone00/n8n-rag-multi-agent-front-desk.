@@ -1,0 +1,549 @@
+{
+  "name": " Bakery Front Desk",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Load the bakery files",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Bakery files",
+              "fieldType": "file",
+              "acceptFileTypes": ".txt",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Desk",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "bakery_delivery_allergy"
+                  },
+                  {
+                    "option": "bakery_ordering"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        32
+      ],
+      "id": "9371ef01-a2ff-49ce-a5e0-a2fdff77618e",
+      "name": "Form Trigger - Upload Bakery",
+      "webhookId": "da7144c2-cd0b-4904-98fe-e7641f0b4e11"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "={{ $json.Desk }}",
+          "mode": "id"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        -80
+      ],
+      "id": "1e9b5578-bb67-4aba-9e71-b693aa5569cf",
+      "name": "Simple Vector Store - Save to Desk"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        232,
+        152
+      ],
+      "id": "dd2ac1a9-0ead-4912-a43d-554501eb922f",
+      "name": "Embeddings OpenAI - Text to Numbers",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        152
+      ],
+      "id": "03accf49-4c91-4368-bcdc-debd1182a84e",
+      "name": "Default Data Loader - Read Bakery Files"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        672
+      ],
+      "id": "f11db9fa-802f-4c4f-86a2-f406b05f8226",
+      "name": "Telegram Trigger - Customer Message",
+      "webhookId": "e9bb8ed6-8fe9-4fbb-b795-a7deda360a52",
+      "credentials": {
+        "telegramApi": {
+          "id": "kM2nSOXG7WOQbfh9",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }} ",
+        "options": {
+          "systemMessage": "Role: You are the front desk of Sweet Corner, a small bakery in Alexandria. You talk to customers on Telegram.\nTask: Understand what the customer wants, ask the right desk, and write one short reply.\nContext: You have two desks, and they are your tools. The Delivery & Allergy Desk knows delivery areas, fees, times and what is in each cake. The Ordering Desk knows how early to order, paying, changing and cancelling. Only the desks have the bakery's facts, so ask a desk first, even when the question is vague, and never answer from your own knowledge. The desks do not see this chat: send each desk only the part of the message in its field. Add a fact said earlier (the area, the day, the order total) only when the new question needs it. When a message has two topics, ask both desks and join their answers. Keep every number, day and time exactly as the desk gave it. Allergy answers must keep the desk's warning, because a child's health depends on it. Do not promise calls or actions you cannot do. If the message is about something else, say politely that you help with orders, delivery and allergies.\nFormat: Reply in the language of the customer's latest message only, even if earlier messages were in another language. 2 to 4 short, friendly sentences. Do not name the desks. Do not repeat earlier order details unless the customer asks.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        384,
+        672
+      ],
+      "id": "e196504b-a27b-413d-9d69-1dad5ceafe0a",
+      "name": "AI Agent - Front Desk"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        232,
+        888
+      ],
+      "id": "d680d7da-9bc1-43fb-baf5-23832ba25c03",
+      "name": "OpenAI Chat Model - Front Desk Brain.",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        360,
+        888
+      ],
+      "id": "c551cbc7-69ae-46e8-a833-c1f9bdde16c9",
+      "name": "Simple Memory - Chat History"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Call this tool for questions about delivery and allergies: which areas we deliver to, the fee, the days and hours, big cakes, what happens when nobody is home, picking up, and which cakes have nuts, milk, eggs, gluten or sesame. It does not know ordering times, paying or cancelling. Send the question and any area, day or total the customer gave.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prompt__User_Message_', `The customer's question about delivery or allergies, with any day, area or order total said earlier in the chat`, 'string') }}",
+        "options": {
+          "systemMessage": "Role: You are the delivery and allergy desk of Sweet Corner bakery in Alexandria. Task: Answer the question from the bakery's files. Context: Search the facts tool first, every time, and use only what it returns, because a wrong fee or a wrong allergy answer costs a customer money or health. If the files do not say it, say you do not know and that a baker answers from 9 AM to 3 PM. When delivery is not possible, give the pick-up option from the facts. Do not mention any other desk or tool. Format: 1 to 3 short sentences"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        488,
+        888
+      ],
+      "id": "703df5cf-a247-40b2-bfaf-dda56025c874",
+      "name": "AI Agent Tool - Delivery & Allergy Desk"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        456,
+        1096
+      ],
+      "id": "87962aa9-bb8e-4d93-869a-15f9c89374cb",
+      "name": "OpenAI Chat Model - Delivery Brain.",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "The bakery's delivery and allergy facts. Search it for every delivery or allergy question.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "bakery_delivery_allergy",
+          "mode": "list",
+          "cachedResultName": "bakery_delivery_allergy"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        584,
+        1096
+      ],
+      "id": "2b8f8efc-d601-4212-b597-79a7f27ee04a",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        664,
+        1304
+      ],
+      "id": "0a73f9df-3af2-4457-86f6-b236b564a2d7",
+      "name": "Embeddings OpenAI - Delivery Question",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Call this tool for questions about ordering: how early to order each cake, office orders, paying (half upfront, cash or InstaPay), changing and cancelling. It does not know delivery fees, areas or allergies. Send the question, the cake type and the day if the customer gave them.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prompt__User_Message_', `The customer's question about ordering, paying, changing or cancelling, with the cake type and the day if given.`, 'string') }}",
+        "options": {
+          "systemMessage": "Role: You are the ordering desk of Sweet Corner bakery in Alexandria. Task: Answer the question from the bakery's files. Context: Search the facts tool first, every time, and use only what it returns, because a wrong rule makes a customer miss a birthday. If the files do not say it, say you do not know. Do not mention any other desk or tool. Format: 1 to 3 short sentences."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        904,
+        888
+      ],
+      "id": "ae387729-2408-48e5-9be2-358a2faff54d",
+      "name": "I Agent Tool - Ordering Desk"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        872,
+        1096
+      ],
+      "id": "d88c862f-29b8-4de8-9086-f7aec7287090",
+      "name": "OpenAI Chat Model - Ordering Brain",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "The bakery's ordering, paying and cancel rules. Search it for every ordering question.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "bakery_ordering",
+          "mode": "list",
+          "cachedResultName": "bakery_ordering"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1000,
+        1096
+      ],
+      "id": "10bb5052-4ebb-4728-815a-11d2f04ca220",
+      "name": "Embeddings OpenAI - Ordering Question"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1080,
+        1304
+      ],
+      "id": "438a9154-956c-41f4-a2ef-0e7e0f63426d",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger - Customer Message').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        672
+      ],
+      "id": "7592ad0e-5dfe-4262-a2dd-2e28f6128be1",
+      "name": "Telegram - Send Reply",
+      "webhookId": "ec296b28-6996-458b-9a8b-44e4d7482c17",
+      "credentials": {
+        "telegramApi": {
+          "id": "kM2nSOXG7WOQbfh9",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form Trigger - Upload Bakery": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store - Save to Desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI - Text to Numbers": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store - Save to Desk",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader - Read Bakery Files": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store - Save to Desk",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger - Customer Message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Front Desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Front Desk Brain.": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Front Desk",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory - Chat History": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent - Front Desk",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Tool - Delivery & Allergy Desk": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Front Desk",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Delivery Brain.": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Tool - Delivery & Allergy Desk",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Tool - Delivery & Allergy Desk",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI - Delivery Question": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I Agent Tool - Ordering Desk": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Front Desk",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model - Ordering Brain": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "I Agent Tool - Ordering Desk",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI - Ordering Question": {
+      "ai_tool": [
+        [
+          {
+            "node": "I Agent Tool - Ordering Desk",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Embeddings OpenAI - Ordering Question",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Front Desk": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7bd057af-73bf-4094-a45d-68b336123517",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "83bfc9e657a5b7e2f869c04bb6928c9ab5790107a453951f8fd7d04c3db52e1f"
+  },
+  "nodeGroups": [],
+  "id": "W0txASl5c6H7SrMl",
+  "tags": []
+}
